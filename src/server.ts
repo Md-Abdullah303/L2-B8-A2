@@ -1,7 +1,18 @@
-import express from "express";
+import app from "./app";
+import { initDB } from "./config/db";
 
-const app = express();
+const PORT = 5000;
 
-app.listen(5000, () => {
-  console.log("Server is Running");
-});
+const runningServer = () => {
+  try {
+    initDB();
+
+    app.listen(PORT, () => {
+      console.log(`Server is running on port: ${PORT}`);
+    });
+  } catch (err) {
+    console.log(err);
+  }
+};
+
+runningServer();
