@@ -33,6 +33,21 @@ export const initDB = async () => {
         created_at TIMESTAMP DEFAULT NOW(),
         updated_at TIMESTAMP DEFAULT NOW()
         );
+
+
+
+        CREATE TABLE IF NOT EXISTS bookings(
+        id SERIAL PRIMARY KEY,
+        event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+        attendee_id INT REFERENCES users(id) NOT NULL,
+        tickets_booked INT CHECK (tickets_booked  > 0) NOT NULL,
+        total_price DECIMAL(50,2) NOT NULL,
+        status VARCHAR(25) DEFAULT 'confirmed' CHECK (status IN ('confirmed','cancelled')) NOT NULL,
+
+        
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+        );
         `);
   console.log("Database Connected Successfully..");
 };
