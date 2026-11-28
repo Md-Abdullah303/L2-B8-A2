@@ -10,5 +10,11 @@ router.post(
   authMiddleware.verifyRoles("attendee", "organizer"),
   bookingController.bookEventTickets,
 );
+router.get(
+  "/",
+  authMiddleware.verifyToken,
+  authMiddleware.verifyRoles("attendee", "organizer"),
+  bookingController.getUserBookings,
+);
 
 export const bookingRouter = router;
