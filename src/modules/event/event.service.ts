@@ -110,8 +110,89 @@ const getSingleEventFromDB = async (id: string) => {
   return result.rows[0];
 };
 
+const updatedEventIntoDB = async (
+  id: string,
+  payload: any,
+  reqUserId: number,
+) => {
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
+
+  if (
+    title === "" ||
+    description === "" ||
+    category === "" ||
+    date === "" ||
+    location === "" ||
+    total_seats === "" ||
+    price === "" ||
+    total_seats <= 0 ||
+    price < 0
+  ) {
+    const err = new Error("Validation Failure");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const res = await pool.query(`SELECT * FROM events WHERE id=$1`, [id]);
+
+  if (res.rowCount === 0) {
+    const err = new Error("Event not found");
+    err.statusCode = 404;
+    throw err;
+  }
+
+  if (reqUserId !== res.rows[0].organizer_id) {
+    const err = new Error("Not the Owner!");
+    err.statusCode = 403;
+    throw err;
+  }
+
+  const total_sold = res.rows[0].total_seats - res.rows[0].available_seats;
+
+  if (total_seats < total_sold) {
+    const err = new Error("Below tickets sold");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const total_available_seats =
+    total_seats !== undefined ? total_seats - total_sold : null;
+
+  const result = await pool.query(
+    `
+        UPDATE events 
+        SET title = COALESCE($1,title),
+            description = COALESCE($2,description),
+            category = COALESCE($3,category),
+            date = COALESCE($4,date),
+            location = COALESCE($5,location),
+            total_seats = COALESCE($6,total_seats),
+            price  = COALESCE($7,price ),
+            available_seats = COALESCE($8, available_seats) ,
+            updated_at = NOW()
+        
+            WHERE id=$9 RETURNING *
+        `,
+    [
+      title,
+      description,
+      category,
+      date,
+      location,
+      total_seats,
+      price,
+      total_available_seats,
+      id,
+    ],
+  );
+
+  return result.rows[0];
+};
+
 export const eventService = {
   createEventIntoDB,
   getAllEventFromDB,
   getSingleEventFromDB,
+  updatedEventIntoDB,
 };

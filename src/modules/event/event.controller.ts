@@ -62,8 +62,46 @@ const getSingleEvent: RequestHandler = async (
   }
 };
 
+const updateEvent: RequestHandler = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { id } = req.params;
+    const { id: reqUserId } = req.user!;
+    const checkID = Number(id);
+    if (checkID <= 0 || Number.isNaN(checkID)) {
+      const error = new Error("Invalid Id");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (!req.body || Object.keys(req.body).length === 0) {
+      const err = new Error("Empty Body");
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const result = await eventService.updatedEventIntoDB(
+      id as string,
+      req.body,
+      reqUserId,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Event updated successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const eventController = {
   createEvent,
   getAllEvent,
   getSingleEvent,
+  updateEvent,
 };
