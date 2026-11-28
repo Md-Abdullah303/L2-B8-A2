@@ -54,6 +54,22 @@ const createEventIntoDB = async (id: string, payload: EventBodyPayload) => {
   return result.rows[0];
 };
 
+const getAllEventFromDB = async (query: any) => {
+  const { search } = query;
+  let sql = `SELECT * FROM events ORDER BY created_at DESC`;
+  let params: any[] = [];
+
+  if (search) {
+    sql = `SELECT * FROM events WHERE title ILIKE $1 OR description ILIKE $1`;
+    params = [`%${search}%`];
+  }
+
+  const result = await pool.query(sql, params);
+
+  return result.rows;
+};
+
 export const eventService = {
   createEventIntoDB,
+  getAllEventFromDB,
 };

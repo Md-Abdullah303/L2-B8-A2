@@ -1,10 +1,6 @@
-// verify the token and send user in req
-// verify the Roles
-
 import type { NextFunction, Request, Response } from "express";
 import { jwtHelpers } from "../utils/jwtHelpres";
 import type { JwtPayload } from "jsonwebtoken";
-import { userInfo } from "node:os";
 
 const verifyToken = async (req: Request, res: Response, next: NextFunction) => {
   const authorization = req.headers.authorization;
