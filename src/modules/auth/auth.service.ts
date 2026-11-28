@@ -11,6 +11,14 @@ interface SignupPayload {
 const signUpUserIntoDB = async (payload: SignupPayload) => {
   const { name, email, password, role } = payload;
 
+  console.log(payload);
+
+  if (!name || !email || !password) {
+    const err = new Error("validation failure");
+    err.statusCode = 400;
+    throw err;
+  }
+
   const isExists = await pool.query(`SELECT * FROM users WHERE email=$1`, [
     email,
   ]);
@@ -23,6 +31,7 @@ const signUpUserIntoDB = async (payload: SignupPayload) => {
 
   const hashPassword = await passwordHashHelpers.passwordHash(password);
 
+  // console.log(hashPassword);
   const result = await pool.query(
     `
         INSERT INTO users (name, email, password, role)
@@ -30,7 +39,7 @@ const signUpUserIntoDB = async (payload: SignupPayload) => {
         `,
     [name, email, hashPassword, role ?? "attendee"],
   );
-  console.log("result:", result.rows[0]);
+  // console.log("result:", result.rows[0]);
 
   return result.rows[0];
 };

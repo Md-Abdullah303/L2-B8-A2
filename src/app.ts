@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import type { Request, Response } from "express";
 import { authRouter } from "./modules/auth/auth.route";
+import globalErrorHandler from "./middleware/error.middleware";
 
 const app = express();
 
@@ -17,5 +18,7 @@ app.get("/", (req: Request, res: Response) => {
     message: "Server is Running!!!",
   });
 });
+
+app.use(globalErrorHandler);
 
 export default app;
