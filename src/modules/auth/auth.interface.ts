@@ -2,7 +2,7 @@ export interface SignupPayload {
   name: string;
   email: string;
   password: string;
-  role?: string;
+  role?: "attendee" | "organizer";
 }
 export interface LoginPayload {
   email: string;

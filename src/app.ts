@@ -3,6 +3,7 @@ import cors from "cors";
 import type { Request, Response } from "express";
 import { authRouter } from "./modules/auth/auth.route";
 import globalErrorHandler from "./middleware/error.middleware";
+import { eventRouter } from "./modules/event/event.route";
 
 const app = express();
 
@@ -10,7 +11,9 @@ const app = express();
 app.use(express.json());
 app.use(cors({ origin: "http://localhost:5000" }));
 
+// Routes
 app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/events", eventRouter);
 
 app.get("/", (req: Request, res: Response) => {
   res.status(200).json({
