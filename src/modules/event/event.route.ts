@@ -18,8 +18,14 @@ router.post(
 router.patch(
   "/:id",
   authMiddleware.verifyToken,
-  authMiddleware.verifyRoles("organizer "),
+  authMiddleware.verifyRoles("organizer"),
   eventController.updateEvent,
+);
+router.delete(
+  "/:id",
+  authMiddleware.verifyToken,
+  authMiddleware.verifyRoles("organizer"),
+  eventController.deleteEvent,
 );
 
 export const eventRouter = router;
