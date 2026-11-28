@@ -11,5 +11,6 @@ router.post(
   eventController.createEvent,
 );
 router.get("/", eventController.getAllEvent);
+router.get("/:id", eventController.getSingleEvent);
 
 export const eventRouter = router;

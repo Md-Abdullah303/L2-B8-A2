@@ -36,7 +36,34 @@ const getAllEvent: RequestHandler = async (
   }
 };
 
+const getSingleEvent: RequestHandler = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { id } = req.params;
+    const checkID = Number(id);
+    if (checkID <= 0 || Number.isNaN(checkID)) {
+      const error = new Error("Invalid Id");
+      error.statusCode = 400;
+      throw error;
+    }
+    console.log(checkID);
+    const result = await eventService.getSingleEventFromDB(id as string);
+
+    res.status(200).json({
+      success: true,
+      message: "Event retrieved successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const eventController = {
   createEvent,
   getAllEvent,
+  getSingleEvent,
 };
