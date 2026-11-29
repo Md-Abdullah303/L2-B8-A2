@@ -149,9 +149,19 @@ const updatedEventIntoDB = async (
     throw new AppError(403, "Not the Owner!");
   }
 
-  const total_sold = res.rows[0].total_seats - res.rows[0].available_seats;
+  const bookingData = await pool.query(
+    `
+    SELECT * FROM bookings WHERE event_id=$1 AND status='confirmed'
+    `,
+    [id],
+  );
+  // console.log(bookingData.rows);
+  let sold = 0;
+  const sum_available_seats = bookingData.rows.map(
+    (booking) => (sold += booking.tickets_booked),
+  );
 
-  if (total_seats < total_sold) {
+  if (total_seats !== undefined && total_seats < sold) {
     throw new AppError(400, "Below tickets sold", [
       {
         field: "Update event",
@@ -161,11 +171,12 @@ const updatedEventIntoDB = async (
   }
 
   const total_available_seats =
-    total_seats !== undefined ? total_seats - total_sold : null;
+    total_seats !== undefined ? total_seats - sold : null;
+  // console.log(reqUserId);
 
   const result = await pool.query(
     `
-        UPDATE events 
+        UPDATE events
         SET title = COALESCE($1,title),
             description = COALESCE($2,description),
             category = COALESCE($3,category),
@@ -175,7 +186,7 @@ const updatedEventIntoDB = async (
             price  = COALESCE($7,price ),
             available_seats = COALESCE($8, available_seats) ,
             updated_at = NOW()
-        
+
             WHERE id=$9 RETURNING *
         `,
     [
