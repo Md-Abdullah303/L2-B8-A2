@@ -86,9 +86,6 @@ const bookEventTicketsIntoDB = async (
 };
 
 const getUserBookingsFromDB = async (reqUserId: string) => {
-  //1-> returns only the bookings of req.user.id, newest first
-  //2-> Join diya kaj ta korte hobe
-
   const result = await pool.query(
     `
         SELECT 
@@ -116,7 +113,92 @@ const getUserBookingsFromDB = async (reqUserId: string) => {
   return result.rows;
 };
 
+const cancelBooking = async (id: string, reqUserId: string) => {
+  // Check if id invalid
+  const checkId = Number(id);
+  if (Number.isNaN(checkId) || checkId <= 0) {
+    const err = new Error("Invalid ID");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  // Check if user do not exist
+  const bookingData = await pool.query(`SELECT * FROM bookings WHERE id=$1`, [
+    id,
+  ]);
+
+  if (bookingData.rowCount === 0) {
+    const err = new Error("Booking Not Found");
+    err.statusCode = 404;
+    throw err;
+  }
+
+  // Check if attendee_id is not req.user.id
+  if (bookingData.rows[0].attendee_id !== reqUserId) {
+    const err = new Error("Forbidden");
+    err.statusCode = 403;
+    throw err;
+  }
+
+  // Check if the booking status is already cancelled
+  if (bookingData.rows[0].status === "cancelled") {
+    const err = new Error("Already cancelled");
+    err.statusCode = 409;
+    throw err;
+  }
+
+  // Check if event do not exist
+  const eventsData = await pool.query(`SELECT * FROM events WHERE id=$1`, [
+    bookingData.rows[0].event_id,
+  ]);
+
+  if (eventsData.rowCount === 0) {
+    const err = new Error("Booking event is not found");
+    err.statusCode = 404;
+    throw err;
+  }
+
+  // Check If the event date has already passed, return 400 Bad Request
+  const parseDate = new Date(eventsData.rows[0].date);
+  const now = new Date();
+
+  if (parseDate.getTime() <= now.getTime()) {
+    const err = new Error("Bad Request");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  // Now Update the booking status to cancelled and add tickets_booked back to the event's available_seats.
+
+  const status = "cancelled";
+  let updated_available_seats =
+    eventsData.rows[0].available_seats + bookingData.rows[0].tickets_booked;
+
+  const update_seats = await pool.query(
+    `
+        UPDATE events
+        SET available_seats = COALESCE($1, available_seats),
+            updated_at = NOW()
+        WHERE id=$2
+      `,
+    [updated_available_seats, bookingData.rows[0].event_id],
+  );
+
+  const result = await pool.query(
+    `
+        UPDATE bookings
+        SET status = COALESCE($1,'cancelled'),
+            updated_at = NOW()
+        WHERE id=$2 RETURNING *
+        `,
+    [status, id],
+  );
+
+  return result.rows[0];
+};
+
 export const bookingService = {
   bookEventTicketsIntoDB,
   getUserBookingsFromDB,
+  cancelBooking,
 };

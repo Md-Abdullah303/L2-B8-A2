@@ -16,5 +16,11 @@ router.get(
   authMiddleware.verifyRoles("attendee", "organizer"),
   bookingController.getUserBookings,
 );
+router.patch(
+  "/:id/cancel",
+  authMiddleware.verifyToken,
+  authMiddleware.verifyRoles("attendee", "organizer"),
+  bookingController.cancelBooking,
+);
 
 export const bookingRouter = router;
