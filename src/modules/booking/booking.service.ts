@@ -1,4 +1,5 @@
 import { pool } from "../../config/db";
+import { AppError } from "../../middleware/error.middleware";
 import type { createEventTicketPayload } from "./booking.interface";
 
 const bookEventTicketsIntoDB = async (
@@ -8,9 +9,12 @@ const bookEventTicketsIntoDB = async (
   const { event_id, tickets_booked } = payload;
 
   if (!event_id || !tickets_booked || tickets_booked <= 0) {
-    const err = new Error("Validation failure");
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, "Validation failure", [
+      {
+        field: "Book event Tickets",
+        message: "Validation failure, event_id or tickets_booked",
+      },
+    ]);
   }
 
   const event = await pool.query(`SELECT * FROM events WHERE id=$1`, [
@@ -19,37 +23,42 @@ const bookEventTicketsIntoDB = async (
 
   // Check if event not found
   if (event.rowCount === 0) {
-    const err = new Error("Not Found");
-    err.statusCode = 404;
-    throw err;
+    throw new AppError(404, "Not Found");
   }
 
   // Check if event's organizer id and user id are same
   if (event.rows[0].organizer_id === reqUserId) {
-    const err = new Error("Forbidden");
-    err.statusCode = 403;
-    throw err;
+    throw new AppError(403, "Forbidden");
   }
 
   // Check if date valid?
   const parseDate = new Date(event.rows[0].date);
   const nowDate = new Date();
   if (Number.isNaN(parseDate.getTime())) {
-    const err = new Error("Validation Failure");
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, "Validation Failure", [
+      {
+        field: "Book event Tickets",
+        message: "Validation Failure, date is not a Time value",
+      },
+    ]);
   }
   if (parseDate.getTime() <= nowDate.getTime()) {
-    const err = new Error("Event already passed");
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, "Event already passed", [
+      {
+        field: "Book event Tickets",
+        message: "Validation Failure, event already passed",
+      },
+    ]);
   }
 
   // Check are all seats are sold out
   if (event.rows[0].available_seats < tickets_booked) {
-    const err = new Error("Sold out");
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, "Sold out", [
+      {
+        field: "Book event Tickets",
+        message: "Validation Failure, Sold out",
+      },
+    ]);
   }
 
   const uAvailable_seats = event.rows[0].available_seats - tickets_booked;
@@ -65,9 +74,7 @@ const bookEventTicketsIntoDB = async (
 
   // Check if update_available_seats not found
   if (update_available_seats.rowCount === 0) {
-    const err = new Error("Not Found");
-    err.statusCode = 404;
-    throw err;
+    throw new AppError(404, "Not Found");
   }
 
   const total_price: number = event.rows[0].price * tickets_booked;
@@ -117,9 +124,12 @@ const cancelBooking = async (id: string, reqUserId: string) => {
   // Check if id invalid
   const checkId = Number(id);
   if (Number.isNaN(checkId) || checkId <= 0) {
-    const err = new Error("Invalid ID");
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, "Invalid ID", [
+      {
+        field: "Cancel Booking",
+        message: "Validation Failure, invalid id",
+      },
+    ]);
   }
 
   // Check if user do not exist
@@ -128,23 +138,17 @@ const cancelBooking = async (id: string, reqUserId: string) => {
   ]);
 
   if (bookingData.rowCount === 0) {
-    const err = new Error("Booking Not Found");
-    err.statusCode = 404;
-    throw err;
+    throw new AppError(404, "Booking Not Found");
   }
 
   // Check if attendee_id is not req.user.id
   if (bookingData.rows[0].attendee_id !== reqUserId) {
-    const err = new Error("Forbidden");
-    err.statusCode = 403;
-    throw err;
+    throw new AppError(403, "Forbidden");
   }
 
   // Check if the booking status is already cancelled
   if (bookingData.rows[0].status === "cancelled") {
-    const err = new Error("Already cancelled");
-    err.statusCode = 409;
-    throw err;
+    throw new AppError(409, "Already cancelled");
   }
 
   // Check if event do not exist
@@ -153,9 +157,7 @@ const cancelBooking = async (id: string, reqUserId: string) => {
   ]);
 
   if (eventsData.rowCount === 0) {
-    const err = new Error("Booking event is not found");
-    err.statusCode = 404;
-    throw err;
+    throw new AppError(404, "Booking event is not found");
   }
 
   // Check If the event date has already passed, return 400 Bad Request
@@ -163,9 +165,12 @@ const cancelBooking = async (id: string, reqUserId: string) => {
   const now = new Date();
 
   if (parseDate.getTime() <= now.getTime()) {
-    const err = new Error("Bad Request");
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, "Bad Request", [
+      {
+        field: "Cancel Booking",
+        message: "Bad Request, event is already passed",
+      },
+    ]);
   }
 
   // Now Update the booking status to cancelled and add tickets_booked back to the event's available_seats.

@@ -2,9 +2,9 @@ import express from "express";
 import cors from "cors";
 import type { Request, Response } from "express";
 import { authRouter } from "./modules/auth/auth.route";
-import globalErrorHandler from "./middleware/error.middleware";
 import { eventRouter } from "./modules/event/event.route";
 import { bookingRouter } from "./modules/booking/booking.router";
+import { globalErrorHandler } from "./middleware/error.middleware";
 
 const app = express();
 

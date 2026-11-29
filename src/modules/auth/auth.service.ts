@@ -1,4 +1,5 @@
 import { pool } from "../../config/db";
+import { AppError } from "../../middleware/error.middleware";
 import { jwtHelpers } from "../../utils/jwtHelpres";
 import { passwordHashHelpers } from "../../utils/passwordHashHelpers";
 import type { LoginPayload, SignupPayload } from "./auth.interface";
@@ -12,9 +13,12 @@ const signUpUserIntoDB = async (payload: SignupPayload) => {
     !password ||
     (role !== "attendee" && role !== "organizer" && role !== undefined)
   ) {
-    const err = new Error("validation failure");
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, "validation failure", [
+      {
+        field: "User signup",
+        message: "Validation Failure, name or email or password or role",
+      },
+    ]);
   }
 
   const isExists = await pool.query(`SELECT * FROM users WHERE email=$1`, [
@@ -22,9 +26,7 @@ const signUpUserIntoDB = async (payload: SignupPayload) => {
   ]);
 
   if (isExists.rows[0] || isExists.rowCount === 1) {
-    const err = new Error("Email already registered!");
-    err.statusCode = 409;
-    throw err;
+    throw new AppError(409, "Email already registered!");
   }
 
   const hashPassword = await passwordHashHelpers.passwordHash(password);
@@ -46,9 +48,12 @@ const loginUserIntoDB = async (payload: LoginPayload) => {
 
   //Validation Errors
   if (!email || !password) {
-    const error = new Error("Validation Failure");
-    error.statusCode = 400;
-    throw error;
+    throw new AppError(400, "Validation Failure", [
+      {
+        field: "User login",
+        message: "Validation Failure, email or password",
+      },
+    ]);
   }
 
   const result = await pool.query(`SELECT * FROM users WHERE email=$1`, [
@@ -57,18 +62,14 @@ const loginUserIntoDB = async (payload: LoginPayload) => {
 
   // Invalid email , password
   if (result.rowCount === 0) {
-    const error = new Error("Invalid email or password!");
-    error.statusCode = 401;
-    throw error;
+    throw new AppError(401, "Invalid email or password!");
   }
   const passwordVerify = await passwordHashHelpers.verifyPassword(
     password,
     result.rows[0].password,
   );
   if (!passwordVerify) {
-    const error = new Error("Invalid email or password!");
-    error.statusCode = 401;
-    throw error;
+    throw new AppError(401, "Invalid email or password!");
   }
 
   // generate Token

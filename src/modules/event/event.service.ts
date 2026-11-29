@@ -1,4 +1,5 @@
 import { pool } from "../../config/db";
+import { AppError } from "../../middleware/error.middleware";
 import type { EventBodyPayload } from "./event.interface";
 
 const createEventIntoDB = async (id: string, payload: EventBodyPayload) => {
@@ -19,9 +20,12 @@ const createEventIntoDB = async (id: string, payload: EventBodyPayload) => {
     price === undefined ||
     !organizer_id
   ) {
-    const err = new Error("Validation failure");
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, "Validation failure", [
+      {
+        field: "Create event",
+        message: "Validation failure, request body write data did't provide.",
+      },
+    ]);
   }
 
   const result = await pool.query(
@@ -102,9 +106,7 @@ const getSingleEventFromDB = async (id: string) => {
   );
 
   if (result.rowCount === 0) {
-    const error = new Error("Event not found!");
-    error.statusCode = 404;
-    throw error;
+    throw new AppError(404, "Event not found!");
   }
 
   return result.rows[0];
@@ -129,31 +131,33 @@ const updatedEventIntoDB = async (
     total_seats <= 0 ||
     price < 0
   ) {
-    const err = new Error("Validation Failure");
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, "Validation failure", [
+      {
+        field: "Update event",
+        message: "Validation failure, request body write data did't provide.",
+      },
+    ]);
   }
 
   const res = await pool.query(`SELECT * FROM events WHERE id=$1`, [id]);
 
   if (res.rowCount === 0) {
-    const err = new Error("Event not found");
-    err.statusCode = 404;
-    throw err;
+    throw new AppError(404, "Event not found!");
   }
 
   if (reqUserId !== res.rows[0].organizer_id) {
-    const err = new Error("Not the Owner!");
-    err.statusCode = 403;
-    throw err;
+    throw new AppError(403, "Not the Owner!");
   }
 
   const total_sold = res.rows[0].total_seats - res.rows[0].available_seats;
 
   if (total_seats < total_sold) {
-    const err = new Error("Below tickets sold");
-    err.statusCode = 400;
-    throw err;
+    throw new AppError(400, "Below tickets sold", [
+      {
+        field: "Update event",
+        message: "Below tickets sold, all tickets",
+      },
+    ]);
   }
 
   const total_available_seats =
@@ -194,25 +198,24 @@ const deleteEventFromDB = async (id: string, reqUserId: string) => {
   // Check if id is not valid
   const checkID = Number(id);
   if (checkID <= 0 || Number.isNaN(checkID)) {
-    const error = new Error("Invalid Id");
-    error.statusCode = 400;
-    throw error;
+    throw new AppError(400, "Invalid Id", [
+      {
+        field: "Delete event",
+        message: "Invalid Id, is not valid",
+      },
+    ]);
   }
 
   const res = await pool.query(`SELECT * FROM events WHERE id=$1`, [id]);
 
   // Check if event not found
   if (res.rowCount === 0) {
-    const error = new Error("Event not found");
-    error.statusCode = 404;
-    throw error;
+    throw new AppError(404, "Event not found");
   }
 
   // Check if not the owner
   if (reqUserId !== res.rows[0].organizer_id) {
-    const err = new Error("Not the Owner!");
-    err.statusCode = 403;
-    throw err;
+    throw new AppError(403, "Not the Owner!");
   }
 
   const ifConfirmed = await pool.query(
@@ -221,9 +224,13 @@ const deleteEventFromDB = async (id: string, reqUserId: string) => {
   );
 
   if (ifConfirmed.rows.length > 0) {
-    const error = new Error("Event has confirmed bookings");
-    error.statusCode = 400;
-    throw error;
+    throw new AppError(400, "Event has confirmed bookings", [
+      {
+        field: "Delete event",
+        message:
+          "Event has confirmed bookings, event has confirmed booking so can't delete it",
+      },
+    ]);
   }
 
   const result = await pool.query(`DELETE FROM events WHERE id=$1`, [id]);
