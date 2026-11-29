@@ -53,7 +53,7 @@ const getSingleEvent: RequestHandler = async (
         },
       ]);
     }
-    console.log(checkID);
+    // console.log(checkID);
     const result = await eventService.getSingleEventFromDB(id as string);
 
     res.status(200).json({
@@ -84,13 +84,30 @@ const updateEvent: RequestHandler = async (
       ]);
     }
 
-    if (!req.body || Object.keys(req.body).length === 0) {
-      throw new AppError(400, "Empty Body", [
-        {
-          field: "Update event",
-          message: "Empty Body, body was empty",
-        },
-      ]);
+    const allowedFields = [
+      "title",
+      "description",
+      "category",
+      "date",
+      "location",
+      "total_seats",
+      "price",
+    ];
+    const hasValidField = allowedFields.some(
+      (field) => req.body && req.body[field] !== undefined,
+    );
+
+    if (!hasValidField) {
+      throw new AppError(
+        400,
+        "Validation failure, at least one updatable field is required",
+        [
+          {
+            field: "Update event",
+            message: "Empty Body, body was empty",
+          },
+        ],
+      );
     }
 
     const result = await eventService.updatedEventIntoDB(

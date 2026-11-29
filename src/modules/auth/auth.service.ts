@@ -79,8 +79,8 @@ const loginUserIntoDB = async (payload: LoginPayload) => {
   };
   const token = await jwtHelpers.generateToken(jwtPayload);
 
-  delete result.rows[0].password;
-  return { token: token, user: result.rows[0] };
+  const { id, name, email: resEmail, role } = result.rows[0];
+  return { token: token, user: { id, name, email: resEmail, role } };
 };
 
 export const authService = {

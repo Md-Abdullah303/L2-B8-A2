@@ -15,9 +15,10 @@ const createEventIntoDB = async (id: string, payload: EventBodyPayload) => {
     !date ||
     !location ||
     !total_seats ||
+    typeof total_seats !== "number" ||
     total_seats <= 0 ||
+    typeof price !== "number" ||
     price < 0 ||
-    price === undefined ||
     !organizer_id
   ) {
     throw new AppError(400, "Validation failure", [
@@ -27,6 +28,8 @@ const createEventIntoDB = async (id: string, payload: EventBodyPayload) => {
       },
     ]);
   }
+
+  const available_seats = total_seats;
 
   const result = await pool.query(
     `
@@ -41,7 +44,7 @@ const createEventIntoDB = async (id: string, payload: EventBodyPayload) => {
         price,
         organizer_id
         
-    ) VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8) RETURNING *
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *
     `,
     [
       title,
@@ -50,6 +53,7 @@ const createEventIntoDB = async (id: string, payload: EventBodyPayload) => {
       date,
       location,
       total_seats,
+      available_seats,
       price,
       organizer_id,
     ],
@@ -64,7 +68,7 @@ const getAllEventFromDB = async (query: any) => {
   let params: any[] = [];
 
   if (search) {
-    sql = `SELECT * FROM events WHERE title ILIKE $1 OR description ILIKE $1`;
+    sql = `SELECT * FROM events WHERE title ILIKE $1 OR description ILIKE $1 ORDER BY created_at DESC`;
     params = [`%${search}%`];
   }
 
@@ -128,15 +132,11 @@ const updatedEventIntoDB = async (
     location === "" ||
     total_seats === "" ||
     price === "" ||
-    total_seats <= 0 ||
-    price < 0
+    (total_seats !== undefined &&
+      (typeof total_seats !== "number" || total_seats <= 0)) ||
+    (price !== undefined && (typeof price !== "number" || price < 0))
   ) {
-    throw new AppError(400, "Validation failure", [
-      {
-        field: "Update event",
-        message: "Validation failure, request body write data did't provide.",
-      },
-    ]);
+    throw new AppError(400, "Validation failure", []);
   }
 
   const res = await pool.query(`SELECT * FROM events WHERE id=$1`, [id]);
@@ -145,7 +145,7 @@ const updatedEventIntoDB = async (
     throw new AppError(404, "Event not found!");
   }
 
-  if (reqUserId !== res.rows[0].organizer_id) {
+  if (Number(reqUserId) !== Number(res.rows[0].organizer_id)) {
     throw new AppError(403, "Not the Owner!");
   }
 
@@ -225,7 +225,7 @@ const deleteEventFromDB = async (id: string, reqUserId: string) => {
   }
 
   // Check if not the owner
-  if (reqUserId !== res.rows[0].organizer_id) {
+  if (Number(reqUserId) !== Number(res.rows[0].organizer_id)) {
     throw new AppError(403, "Not the Owner!");
   }
 

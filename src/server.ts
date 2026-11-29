@@ -1,14 +1,13 @@
 import app from "./app";
 import { initDB } from "./config/db";
+import config from "./config/env";
 
-const PORT = 5000;
-
-const runningServer = () => {
+const runningServer = async () => {
   try {
-    initDB();
+    await initDB();
 
-    app.listen(PORT, () => {
-      console.log(`Server is running on port: ${PORT}`);
+    app.listen(config.port, () => {
+      console.log(`Server is running on port: ${config.port}`);
     });
   } catch (err) {
     console.log(err);

@@ -10,7 +10,7 @@ const app = express();
 
 //* Middlewares
 app.use(express.json());
-app.use(cors({ origin: "http://localhost:5000" }));
+app.use(cors());
 
 // Routes
 app.use("/api/v1/auth", authRouter);

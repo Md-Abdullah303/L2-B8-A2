@@ -27,7 +27,7 @@ const bookEventTicketsIntoDB = async (
   }
 
   // Check if event's organizer id and user id are same
-  if (event.rows[0].organizer_id === reqUserId) {
+  if (Number(event.rows[0].organizer_id) === Number(reqUserId)) {
     throw new AppError(403, "Forbidden");
   }
 
@@ -66,7 +66,8 @@ const bookEventTicketsIntoDB = async (
   const update_available_seats = await pool.query(
     `
     UPDATE events
-    SET available_seats = COALESCE($1,available_seats)
+    SET available_seats = COALESCE($1,available_seats),
+        updated_at = NOW()
     WHERE id=$2
     `,
     [uAvailable_seats, event_id],
@@ -142,7 +143,7 @@ const cancelBooking = async (id: string, reqUserId: string) => {
   }
 
   // Check if attendee_id is not req.user.id
-  if (bookingData.rows[0].attendee_id !== reqUserId) {
+  if (Number(bookingData.rows[0].attendee_id) !== Number(reqUserId)) {
     throw new AppError(403, "Forbidden");
   }
 
