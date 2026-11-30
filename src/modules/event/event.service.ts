@@ -3,6 +3,29 @@ import { AppError } from "../../middleware/error.middleware";
 import type { EventBodyPayload } from "./event.interface";
 
 const createEventIntoDB = async (id: string, payload: EventBodyPayload) => {
+  const allowedKay = [
+    "title",
+    "description",
+    "category",
+    "date",
+    "location",
+    "total_seats",
+    "price",
+  ];
+
+  const receivedKey = Object.keys(payload);
+
+  const hasExtraKey = receivedKey.some((key) => !allowedKay.includes(key));
+  if (hasExtraKey) {
+    throw new AppError(400, "Validation failure", [
+      {
+        field: "Create event",
+        message:
+          "Only title, description, category, date, location, total_seats, price are accepted",
+      },
+    ]);
+  }
+
   const { title, description, category, date, location, total_seats, price } =
     payload;
 
@@ -121,6 +144,29 @@ const updatedEventIntoDB = async (
   payload: any,
   reqUserId: number,
 ) => {
+  const allowedKay = [
+    "title",
+    "description",
+    "category",
+    "date",
+    "location",
+    "total_seats",
+    "price",
+  ];
+
+  const receivedKey = Object.keys(payload);
+
+  const hasExtraKey = receivedKey.some((key) => !allowedKay.includes(key));
+  if (hasExtraKey) {
+    throw new AppError(400, "Validation failure", [
+      {
+        field: "Update event",
+        message:
+          "Only title, description, category, date, location, total_seats, price are accepted",
+      },
+    ]);
+  }
+
   const { title, description, category, date, location, total_seats, price } =
     payload;
 

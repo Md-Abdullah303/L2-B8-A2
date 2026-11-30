@@ -6,6 +6,19 @@ const bookEventTicketsIntoDB = async (
   payload: createEventTicketPayload,
   reqUserId: string,
 ) => {
+  const allowedKay = ["event_id", "tickets_booked"];
+
+  const receivedKey = Object.keys(payload);
+
+  const hasExtraKey = receivedKey.some((key) => !allowedKay.includes(key));
+  if (hasExtraKey) {
+    throw new AppError(400, "Validation failure", [
+      {
+        field: "Create Bookings",
+        message: "Only event_id, tickets_booked are accepted",
+      },
+    ]);
+  }
   const { event_id, tickets_booked } = payload;
 
   if (!event_id || !tickets_booked || tickets_booked <= 0) {

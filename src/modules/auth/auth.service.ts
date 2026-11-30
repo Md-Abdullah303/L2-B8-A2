@@ -5,6 +5,20 @@ import { passwordHashHelpers } from "../../utils/passwordHashHelpers";
 import type { LoginPayload, SignupPayload } from "./auth.interface";
 
 const signUpUserIntoDB = async (payload: SignupPayload) => {
+  const allowedKay = ["name", "email", "password", "role"];
+
+  const receivedKey = Object.keys(payload);
+
+  const hasExtraKey = receivedKey.some((key) => !allowedKay.includes(key));
+  if (hasExtraKey) {
+    throw new AppError(400, "Validation failure", [
+      {
+        field: "User signup",
+        message: "Only name, email, password and role are accepted",
+      },
+    ]);
+  }
+
   const { name, email, password, role } = payload;
 
   if (
@@ -73,14 +87,39 @@ const signUpUserIntoDB = async (payload: SignupPayload) => {
 };
 
 const loginUserIntoDB = async (payload: LoginPayload) => {
+  const allowedKay = ["email", "password"];
+
+  const receivedKey = Object.keys(payload);
+
+  const hasExtraKey = receivedKey.some((key) => !allowedKay.includes(key));
+  if (hasExtraKey) {
+    throw new AppError(400, "Validation failure", [
+      {
+        field: "User login",
+        message: "Only email, password are accepted",
+      },
+    ]);
+  }
+
   const { email, password } = payload;
 
   //Validation Errors
-  if (!email || !password) {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailRegex.test(email)) {
     throw new AppError(400, "Validation Failure", [
       {
         field: "User login",
-        message: "Validation Failure, email or password",
+        message: "Email : must be proved a valid email",
+      },
+    ]);
+  }
+
+  if (typeof password !== "string" || password.length < 4) {
+    throw new AppError(400, "Validation Failure", [
+      {
+        field: "User login",
+        message: "Minimum password length 4 letter",
       },
     ]);
   }
