@@ -21,6 +21,35 @@ const signUpUserIntoDB = async (payload: SignupPayload) => {
     ]);
   }
 
+  if (typeof name !== "string" || name.length < 3) {
+    throw new AppError(400, "Validation Failure", [
+      {
+        field: "User signup",
+        message: "Must be proved name as string and minimum 3 letter",
+      },
+    ]);
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailRegex.test(email)) {
+    throw new AppError(400, "Validation Failure", [
+      {
+        field: "User signup",
+        message: "Email : must be proved a valid email",
+      },
+    ]);
+  }
+
+  if (typeof password !== "string" || password.length < 4) {
+    throw new AppError(400, "Validation Failure", [
+      {
+        field: "User signup",
+        message: "Minimum password length 4 letter",
+      },
+    ]);
+  }
+
   const isExists = await pool.query(`SELECT * FROM users WHERE email=$1`, [
     email,
   ]);
