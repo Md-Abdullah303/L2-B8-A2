@@ -47,7 +47,18 @@ const createEventIntoDB = async (id: string, payload: EventBodyPayload) => {
     throw new AppError(400, "Validation failure", [
       {
         field: "Create event",
-        message: "Validation failure, request body write data did't provide.",
+        message:
+          "Missing or invalid required fields. Please check your input and try again",
+      },
+    ]);
+  }
+
+  const parseDate = new Date(date);
+  if (Number.isNaN(parseDate.getTime())) {
+    throw new AppError(400, "Validation Failure", [
+      {
+        field: "Create event",
+        message: "Invalid date format. Please provide a valid date.",
       },
     ]);
   }
@@ -182,7 +193,13 @@ const updatedEventIntoDB = async (
       (typeof total_seats !== "number" || total_seats <= 0)) ||
     (price !== undefined && (typeof price !== "number" || price < 0))
   ) {
-    throw new AppError(400, "Validation failure", []);
+    throw new AppError(400, "Validation failure", [
+      {
+        field: "Update event",
+        message:
+          "Missing or invalid required fields. Please check your input and try again",
+      },
+    ]);
   }
 
   const res = await pool.query(`SELECT * FROM events WHERE id=$1`, [id]);
@@ -284,8 +301,7 @@ const deleteEventFromDB = async (id: string, reqUserId: string) => {
     throw new AppError(400, "Event has confirmed bookings", [
       {
         field: "Delete event",
-        message:
-          "Event has confirmed bookings, event has confirmed booking so can't delete it",
+        message: "Cannot delete an event that already has confirmed bookings.",
       },
     ]);
   }

@@ -51,15 +51,15 @@ const bookEventTicketsIntoDB = async (
     throw new AppError(400, "Validation Failure", [
       {
         field: "Book event Tickets",
-        message: "Validation Failure, date is not a Time value",
+        message: "Invalid date format. Please provide a valid date.",
       },
     ]);
   }
   if (parseDate.getTime() <= nowDate.getTime()) {
-    throw new AppError(400, "Event already passed", [
+    throw new AppError(400, "Validation Failure", [
       {
         field: "Book event Tickets",
-        message: "Validation Failure, event already passed",
+        message: "Event already passed",
       },
     ]);
   }
@@ -69,7 +69,7 @@ const bookEventTicketsIntoDB = async (
     throw new AppError(400, "Sold out", [
       {
         field: "Book event Tickets",
-        message: "Validation Failure, Sold out",
+        message: "All tickets are sold!",
       },
     ]);
   }

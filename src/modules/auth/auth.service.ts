@@ -30,7 +30,8 @@ const signUpUserIntoDB = async (payload: SignupPayload) => {
     throw new AppError(400, "validation failure", [
       {
         field: "User signup",
-        message: "Validation Failure, name or email or password or role",
+        message:
+          "Validation Failure, name,email,password and role(optional) required",
       },
     ]);
   }
