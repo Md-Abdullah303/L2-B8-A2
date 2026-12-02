@@ -45,7 +45,7 @@ const getSingleEvent: RequestHandler = async (
   try {
     const { id } = req.params;
     const checkID = Number(id);
-    if (checkID <= 0 || Number.isNaN(checkID)) {
+    if (!Number.isInteger(checkID) || checkID <= 0) {
       throw new AppError(400, "Invalid Id", [
         {
           field: "Get single event",

@@ -13,6 +13,16 @@ const createEventIntoDB = async (id: string, payload: EventBodyPayload) => {
     "price",
   ];
 
+  if (!payload || typeof payload !== "object") {
+    throw new AppError(400, "Validation failure", [
+      {
+        field: "Create event",
+        message:
+          "Missing or invalid required fields. Please check your input and try again",
+      },
+    ]);
+  }
+
   const receivedKey = Object.keys(payload);
 
   const hasExtraKey = receivedKey.some((key) => !allowedKay.includes(key));
@@ -32,15 +42,20 @@ const createEventIntoDB = async (id: string, payload: EventBodyPayload) => {
   const organizer_id = id;
 
   if (
-    !title ||
-    !description ||
-    !category ||
-    !date ||
-    !location ||
-    !total_seats ||
-    typeof total_seats !== "number" ||
+    typeof title !== "string" ||
+    !title.trim() ||
+    typeof description !== "string" ||
+    !description.trim() ||
+    typeof category !== "string" ||
+    !category.trim() ||
+    typeof location !== "string" ||
+    !location.trim() ||
+    typeof date !== "string" ||
+    !date.trim() ||
+    !Number.isInteger(total_seats) ||
     total_seats <= 0 ||
     typeof price !== "number" ||
+    Number.isNaN(price) ||
     price < 0 ||
     !organizer_id
   ) {
@@ -182,16 +197,18 @@ const updatedEventIntoDB = async (
     payload;
 
   if (
-    title === "" ||
-    description === "" ||
-    category === "" ||
-    date === "" ||
-    location === "" ||
-    total_seats === "" ||
-    price === "" ||
+    (title !== undefined && (typeof title !== "string" || !title.trim())) ||
+    (description !== undefined &&
+      (typeof description !== "string" || !description.trim())) ||
+    (category !== undefined &&
+      (typeof category !== "string" || !category.trim())) ||
+    (location !== undefined &&
+      (typeof location !== "string" || !location.trim())) ||
+    (date !== undefined && (typeof date !== "string" || !date.trim())) ||
     (total_seats !== undefined &&
-      (typeof total_seats !== "number" || total_seats <= 0)) ||
-    (price !== undefined && (typeof price !== "number" || price < 0))
+      (!Number.isInteger(total_seats) || total_seats <= 0)) ||
+    (price !== undefined &&
+      (typeof price !== "number" || Number.isNaN(price) || price < 0))
   ) {
     throw new AppError(400, "Validation failure", [
       {
@@ -200,6 +217,18 @@ const updatedEventIntoDB = async (
           "Missing or invalid required fields. Please check your input and try again",
       },
     ]);
+  }
+
+  if (date !== undefined) {
+    let parsedDate = new Date(date);
+    if (Number.isNaN(parsedDate.getTime())) {
+      throw new AppError(400, "Validation failure", [
+        {
+          field: "Update event",
+          message: "Invalid date format. Please provide a valid date.",
+        },
+      ]);
+    }
   }
 
   const res = await pool.query(`SELECT * FROM events WHERE id=$1`, [id]);
@@ -271,7 +300,7 @@ const updatedEventIntoDB = async (
 const deleteEventFromDB = async (id: string, reqUserId: string) => {
   // Check if id is not valid
   const checkID = Number(id);
-  if (checkID <= 0 || Number.isNaN(checkID)) {
+  if (!Number.isInteger(checkID) || checkID <= 0) {
     throw new AppError(400, "Invalid Id", [
       {
         field: "Delete event",
