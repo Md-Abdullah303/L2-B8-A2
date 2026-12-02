@@ -7,6 +7,12 @@ import type { LoginPayload, SignupPayload } from "./auth.interface";
 const signUpUserIntoDB = async (payload: SignupPayload) => {
   const allowedKay = ["name", "email", "password", "role"];
 
+  if (!payload || typeof payload !== "object") {
+    throw new AppError(400, "Validation Failure", [
+      { field: "User signup", message: "Request body is required" },
+    ]);
+  }
+
   const receivedKey = Object.keys(payload);
 
   const hasExtraKey = receivedKey.some((key) => !allowedKay.includes(key));
@@ -78,17 +84,26 @@ const signUpUserIntoDB = async (payload: SignupPayload) => {
   const result = await pool.query(
     `
         INSERT INTO users (name, email, password, role)
-        VALUES ($1, $2, $3, $4)   RETURNING *
+        VALUES ($1, $2, $3, $4) 
+        RETURNING id, name, email, role, created_at, updated_at
         `,
     [name, email, hashPassword, role ?? "attendee"],
   );
 
-  delete result.rows[0].password;
   return result.rows[0];
 };
 
 const loginUserIntoDB = async (payload: LoginPayload) => {
   const allowedKay = ["email", "password"];
+
+  if (!payload || typeof payload !== "object") {
+    throw new AppError(400, "Validation Failure", [
+      {
+        field: "Login User",
+        message: "Body was empty",
+      },
+    ]);
+  }
 
   const receivedKey = Object.keys(payload);
 
