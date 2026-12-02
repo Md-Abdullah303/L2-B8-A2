@@ -79,7 +79,7 @@ const updateEvent: RequestHandler = async (
     const { id } = req.params;
     const { id: reqUserId } = req.user!;
     const checkID = Number(id);
-    if (checkID <= 0 || Number.isNaN(checkID)) {
+    if (checkID <= 0 || !Number.isInteger(checkID)) {
       throw new AppError(400, "Invalid Id", [
         {
           field: "Update event",
