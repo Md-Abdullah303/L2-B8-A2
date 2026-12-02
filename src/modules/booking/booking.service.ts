@@ -8,6 +8,12 @@ const bookEventTicketsIntoDB = async (
 ) => {
   const allowedKay = ["event_id", "tickets_booked"];
 
+  if (!payload || typeof payload !== "object") {
+    throw new AppError(400, "Validation failure", [
+      { field: "Create Bookings", message: "Request body is required" },
+    ]);
+  }
+
   const receivedKey = Object.keys(payload);
 
   const hasExtraKey = receivedKey.some((key) => !allowedKay.includes(key));
@@ -21,7 +27,12 @@ const bookEventTicketsIntoDB = async (
   }
   const { event_id, tickets_booked } = payload;
 
-  if (!event_id || !tickets_booked || tickets_booked <= 0) {
+  if (
+    !Number.isInteger(event_id) ||
+    event_id <= 0 ||
+    !Number.isInteger(tickets_booked) ||
+    tickets_booked <= 0
+  ) {
     throw new AppError(400, "Validation failure", [
       {
         field: "Book event Tickets",
@@ -91,7 +102,9 @@ const bookEventTicketsIntoDB = async (
     throw new AppError(404, "Not Found");
   }
 
-  const total_price: number = event.rows[0].price * tickets_booked;
+  const total_price = Number(
+    (Number(event.rows[0].price) * tickets_booked).toFixed(2),
+  );
   const status: string = "confirmed";
 
   const result = await pool.query(
@@ -137,7 +150,7 @@ const getUserBookingsFromDB = async (reqUserId: string) => {
 const cancelBooking = async (id: string, reqUserId: string) => {
   // Check if id invalid
   const checkId = Number(id);
-  if (Number.isNaN(checkId) || checkId <= 0) {
+  if (!Number.isInteger(checkId) || checkId <= 0) {
     throw new AppError(400, "Invalid ID", [
       {
         field: "Cancel Booking",
