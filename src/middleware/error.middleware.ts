@@ -22,7 +22,7 @@ export const globalErrorHandler = async (
   next: NextFunction,
 ) => {
   const errorStatusCode = err?.statusCode ?? 500;
-  const errorMessage = err?.message ? err.message : "Internal Server Error";
+  const errorMessage = err?.statusCode ? err.message : "Internal Server Error";
   // const errorDetails = err;
 
   res.status(errorStatusCode).json({

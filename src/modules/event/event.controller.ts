@@ -1,6 +1,7 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { eventService } from "./event.service";
 import { AppError } from "../../middleware/error.middleware";
+import sendResponse from "../../utils/sendResponse";
 
 const createEvent: RequestHandler = async (
   req: Request,
@@ -10,7 +11,8 @@ const createEvent: RequestHandler = async (
   try {
     const { id } = req.user!;
     const result = await eventService.createEventIntoDB(id, req.body);
-    res.status(201).json({
+    sendResponse(res, {
+      statusCode: 201,
       success: true,
       message: "Event created successfully",
       data: result,
@@ -27,7 +29,8 @@ const getAllEvent: RequestHandler = async (
 ) => {
   try {
     const result = await eventService.getAllEventFromDB(req.query);
-    res.status(200).json({
+    sendResponse(res, {
+      statusCode: 200,
       success: true,
       message: "Events retrieved successfully",
       data: result,
@@ -56,7 +59,8 @@ const getSingleEvent: RequestHandler = async (
     // console.log(checkID);
     const result = await eventService.getSingleEventFromDB(id as string);
 
-    res.status(200).json({
+    sendResponse(res, {
+      statusCode: 200,
       success: true,
       message: "Event retrieved successfully",
       data: result,
@@ -116,7 +120,8 @@ const updateEvent: RequestHandler = async (
       reqUserId,
     );
 
-    res.status(200).json({
+    sendResponse(res, {
+      statusCode: 200,
       success: true,
       message: "Event updated successfully",
       data: result,
@@ -140,7 +145,8 @@ const deleteEvent: RequestHandler = async (
       reqUserId,
     );
 
-    res.status(200).json({
+    sendResponse(res, {
+      statusCode: 200,
       success: true,
       message: "Event deleted successfully",
       data: result,

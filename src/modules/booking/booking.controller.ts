@@ -1,5 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { bookingService } from "./booking.service";
+import sendResponse from "../../utils/sendResponse";
 
 const bookEventTickets: RequestHandler = async (
   req: Request,
@@ -13,7 +14,8 @@ const bookEventTickets: RequestHandler = async (
       reqUserId,
     );
 
-    res.status(201).json({
+    sendResponse(res, {
+      statusCode: 201,
       success: true,
       message: "Tickets booked successfully",
       data: result,
@@ -32,7 +34,8 @@ const getUserBookings = async (
     const reqUserId = req.user!.id;
     const result = await bookingService.getUserBookingsFromDB(reqUserId);
 
-    res.status(200).json({
+    sendResponse(res, {
+      statusCode: 200,
       success: true,
       message: "Bookings retrieved successfully",
       data: result,
@@ -52,7 +55,8 @@ const cancelBooking: RequestHandler = async (
     const reqUserId = req.user!.id;
     const result = await bookingService.cancelBooking(id as string, reqUserId);
 
-    res.status(200).json({
+    sendResponse(res, {
+      statusCode: 200,
       success: true,
       message: "Booking cancelled successfully",
       data: result,

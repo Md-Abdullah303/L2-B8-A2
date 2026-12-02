@@ -5,6 +5,7 @@ import { authRouter } from "./modules/auth/auth.route";
 import { eventRouter } from "./modules/event/event.route";
 import { bookingRouter } from "./modules/booking/booking.router";
 import { globalErrorHandler } from "./middleware/error.middleware";
+import sendResponse from "./utils/sendResponse";
 
 const app = express();
 
@@ -18,7 +19,8 @@ app.use("/api/v1/events", eventRouter);
 app.use("/api/v1/bookings", bookingRouter);
 
 app.get("/", (req: Request, res: Response) => {
-  res.status(200).json({
+  sendResponse(res, {
+    statusCode: 200,
     success: true,
     message: "Server is Running!!!",
   });
